@@ -63,6 +63,8 @@ static void outref(char *info)
 		printf("%%D  %s\n", tok);
 	if (!json_str(json_dict_get(info, "pages"), tok, sizeof(tok)))
 		printf("%%P  %s\n", tok);
+	if (!json_str(json_dict_get(info, "publisher"), tok, sizeof(tok)))
+		printf("%%I  %s\n", tok);
 	if (!json_str(json_dict_get(info, "doi"), tok, sizeof(tok)))
 		printf("%%O  https://doi.org/%s\n", tok);
 	if (!json_str(json_dict_get(info, "ee"), tok, sizeof(tok)))
