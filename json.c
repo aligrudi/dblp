@@ -4,7 +4,7 @@
 #include <string.h>
 #include "json.h"
 
-int json_ws(char *json)
+long json_ws(char *json)
 {
 	char *s = json;
 	while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r')
@@ -12,7 +12,7 @@ int json_ws(char *json)
 	return s - json;
 }
 
-int json_len(char *json)
+long json_len(char *json)
 {
 	char *s = json;
 	s += json_ws(s);
@@ -48,15 +48,15 @@ int json_len(char *json)
 		}
 		return *s == '}' ? s - json + 1 : s - json;
 	}
-	if (isalnum((unsigned char) *s)) {
-		while (isalnum((unsigned char) *s))
+	if (isalnum((unsigned char) *s) || *s == '.' || *s == '-') {
+		while (isalnum((unsigned char) *s) || *s == '.' || *s == '-' || *s == '+')
 			s++;
 		return s - json;
 	}
 	return 0;
 }
 
-char *json_list(char *json, int key)
+char *json_list_get(char *json, int key)
 {
 	char *s = json;
 	int i = 0;
@@ -76,8 +76,10 @@ char *json_list(char *json, int key)
 	return NULL;
 }
 
-int json_str(char *json, char *dst, int len)
+int json_str(char *json, char *dst, long len)
 {
+	char ec[] = {'\b', '\f', '\n', '\r', '\t', '\0'};
+	char er[] = { 'b',  'f',  'n',  'r',  't', '\0'};
 	if (!json)
 		return -1;
 	json += json_ws(json);
@@ -85,16 +87,80 @@ int json_str(char *json, char *dst, int len)
 		return -1;
 	json++;
 	while (*json != '"' && len > 1) {
-		if (*json == '\\' && json[1])
-			json++;
-		*dst++ = *json++;
+		if (*json == '\\' && json[1]) {
+			char c = json[1];
+			if (strchr(er, (unsigned char) c))
+				c = ec[strchr(er, (unsigned char) c) - er];
+			json += 2;
+			*dst++ = c;
+		} else {
+			*dst++ = *json++;
+		}
 		len--;
 	}
 	*dst = '\0';
 	return 0;
 }
 
-char *json_dict(char *json, char *key)
+char **json_list(char *json)
+{
+	char *s = json;
+	char **list = NULL;
+	int list_n = 0;
+	int list_sz = 0;
+	if (*s != '[')
+		return NULL;
+	s += json_ws(s + 1) + 1;
+	while (*s && *s != ']') {
+		if (list_n + 1 >= list_sz) {
+			list_sz = list_sz + (list_sz ? list_sz : 512);
+			list = realloc(list, list_sz * sizeof(list[0]));
+		}
+		s += json_ws(s);
+		list[list_n++] = s;
+		s += json_len(s);
+		s += json_ws(s);
+		if (*s != ',')
+			break;
+		s += json_ws(s + 1) + 1;
+	}
+	if (list)
+		list[list_n] = NULL;
+	return list;
+}
+
+char **json_dict(char *json)
+{
+	char *s = json;
+	char **dict = NULL;
+	int dict_n = 0;
+	int dict_sz = 0;
+	if (*s != '{')
+		return NULL;
+	s += json_ws(s + 1) + 1;
+	while (*s && *s != '}') {
+		if (dict_n + 1 >= dict_sz) {
+			dict_sz = dict_sz + (dict_sz ? dict_sz : 512);
+			dict = realloc(dict, dict_sz * sizeof(dict[0]));
+		}
+		dict[dict_n++] = s;
+		s += json_len(s);
+		s += json_ws(s);
+		if (*s != ':')
+			return NULL;
+		s += json_ws(s + 1) + 1;
+		s += json_len(s);
+		s += json_ws(s);
+		if (*s != ',')
+			break;
+		s += json_ws(s + 1) + 1;
+	}
+	if (dict)
+		dict[dict_n] = NULL;
+	return dict;
+}
+
+char *json_dict_get(char *json, char *key)
 {
 	char *s = json;
 	char cur[256];
@@ -118,4 +184,14 @@ char *json_dict(char *json, char *key)
 		s += json_ws(s + 1) + 1;
 	}
 	return NULL;
+}
+
+long json_copy(char *json, char *dst, long maxlen)
+{
+	long len = json_len(json);
+	if (len > maxlen - 1)
+		len = maxlen - 1;
+	memcpy(dst, json, len);
+	dst[len] = '\0';
+	return len;
 }

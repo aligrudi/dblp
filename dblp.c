@@ -1,7 +1,7 @@
 /*
  * CONVERT DBLP SEARCH RESULTS TO REFER RECORDS
  *
- * Copyright (C) 2017 Ali Gholami Rudi <ali at rudi dot ir>
+ * Copyright (C) 2017-2026 Ali Gholami Rudi <ali at rudi dot ir>
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
@@ -27,8 +27,8 @@ static int readauthor(char *author, char *dst, int len)
 {
 	if (!json_str(author, dst, len))
 		return 0;
-	if (json_dict(author, "text"))
-		return json_str(json_dict(author, "text"), dst, len);
+	if (json_dict_get(author, "text"))
+		return json_str(json_dict_get(author, "text"), dst, len);
 	return 1;
 }
 
@@ -38,36 +38,36 @@ static void outref(char *info)
 	int type = 'I';
 	char tok[512];
 	int j;
-	if (!json_str(json_dict(info, "type"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "type"), tok, sizeof(tok)))
 		type = tok[0];
 	printf("%%L  ref%03d\n", ++refno);
-	authors = json_dict(info, "authors");
+	authors = json_dict_get(info, "authors");
 	if (authors) {
-		char *author = json_dict(authors, "author");
-		for (j = 0; json_list(author, j); j++)
-			if (!readauthor(json_list(author, j), tok, sizeof(tok)))
+		char *author = json_dict_get(authors, "author");
+		for (j = 0; json_list_get(author, j); j++)
+			if (!readauthor(json_list_get(author, j), tok, sizeof(tok)))
 				printf("%%A  %s\n", tok);
-		if (!json_list(author, 0))
+		if (!json_list_get(author, 0))
 			if (!readauthor(author, tok, sizeof(tok)))
 				printf("%%A  %s\n", tok);
 	}
-	if (!json_str(json_dict(info, "title"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "title"), tok, sizeof(tok)))
 		printf("%%T  %s\n", tok);
-	if (!json_str(json_dict(info, "venue"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "venue"), tok, sizeof(tok)))
 		printf("%%%c  %s\n", type == 'J' ? 'J' : 'B', tok);
-	if (!json_str(json_dict(info, "volume"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "volume"), tok, sizeof(tok)))
 		printf("%%V  %s\n", tok);
-	if (!json_str(json_dict(info, "number"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "number"), tok, sizeof(tok)))
 		printf("%%N  %s\n", tok);
-	if (!json_str(json_dict(info, "year"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "year"), tok, sizeof(tok)))
 		printf("%%D  %s\n", tok);
-	if (!json_str(json_dict(info, "pages"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "pages"), tok, sizeof(tok)))
 		printf("%%P  %s\n", tok);
-	if (!json_str(json_dict(info, "doi"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "doi"), tok, sizeof(tok)))
 		printf("%%O  https://doi.org/%s\n", tok);
-	if (!json_str(json_dict(info, "ee"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "ee"), tok, sizeof(tok)))
 		printf("%%O  %s\n", tok);
-	if (!json_str(json_dict(info, "url"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "url"), tok, sizeof(tok)))
 		printf("%%O  %s\n", tok);
 	printf("\n");
 }
@@ -78,7 +78,7 @@ static void outbib(char *info)
 	int type = 'J';
 	char tok[512];
 	int j;
-	if (!json_str(json_dict(info, "type"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "type"), tok, sizeof(tok)))
 		type = tok[0];
 	if (type == 'J' || type == 'I')
 		printf("@article");
@@ -87,34 +87,34 @@ static void outbib(char *info)
 	if (type == 'B')
 		printf("@book");
 	printf("{ref%03d,\n", ++refno);
-	authors = json_dict(info, "authors");
+	authors = json_dict_get(info, "authors");
 	if (authors) {
-		char *author = json_dict(authors, "author");
+		char *author = json_dict_get(authors, "author");
 		printf("  author = {");
-		for (j = 0; json_list(author, j); j++)
-			if (!readauthor(json_list(author, j), tok, sizeof(tok)))
+		for (j = 0; json_list_get(author, j); j++)
+			if (!readauthor(json_list_get(author, j), tok, sizeof(tok)))
 				printf("%s%s", j ? " and " : "", tok);
-		if (!json_list(author, 0))
+		if (!json_list_get(author, 0))
 			if (!readauthor(author, tok, sizeof(tok)))
 				printf("%s", tok);
 		printf("},\n");
 	}
-	if (!json_str(json_dict(info, "title"), tok, sizeof(tok))) {
+	if (!json_str(json_dict_get(info, "title"), tok, sizeof(tok))) {
 		if (tok[0] && tok[strlen(tok) - 1] == '.')
 			tok[strlen(tok) - 1] = '\0';
 		printf("  title = {%s},\n", tok);
 	}
-	if (!json_str(json_dict(info, "venue"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "venue"), tok, sizeof(tok)))
 		printf("  %s = {%s},\n", type == 'J' ? "journal" : "booktitle", tok);
-	if (!json_str(json_dict(info, "volume"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "volume"), tok, sizeof(tok)))
 		printf("  volume = {%s},\n", tok);
-	if (!json_str(json_dict(info, "number"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "number"), tok, sizeof(tok)))
 		printf("  number = {%s},\n", tok);
-	if (!json_str(json_dict(info, "year"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "year"), tok, sizeof(tok)))
 		printf("  year = {%s},\n", tok);
-	if (!json_str(json_dict(info, "pages"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "pages"), tok, sizeof(tok)))
 		printf("  pages = {%s},\n", tok);
-	if (!json_str(json_dict(info, "doi"), tok, sizeof(tok)))
+	if (!json_str(json_dict_get(info, "doi"), tok, sizeof(tok)))
 		printf("  doi = {%s},\n", tok);
 	printf("}\n\n");
 }
@@ -143,16 +143,16 @@ int main(int argc, char *argv[])
 	len = read(0, buf, sizeof(buf));
 	buf[len] = '\0';
 	json = buf;
-	if (!(res = json_dict(json, "result")))
+	if (!(res = json_dict_get(json, "result")))
 		return 1;
-	if (!(res = json_dict(res, "hits")))
+	if (!(res = json_dict_get(res, "hits")))
 		return 1;
-	if (!(res = json_dict(res, "hit")))
+	if (!(res = json_dict_get(res, "hit")))
 		return 1;
-	for (i = 0; json_list(res, i); i++) {
+	for (i = 0; json_list_get(res, i); i++) {
 		char *cur, *info;
-		cur = json_list(res, i);
-		info = json_dict(cur, "info");
+		cur = json_list_get(res, i);
+		info = json_dict_get(cur, "info");
 		if (tex)
 			outbib(info);
 		else
